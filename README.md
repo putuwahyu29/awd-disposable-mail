@@ -1,6 +1,12 @@
-# Cloudflare Disposable Mail & Permanent Email Alias System
+<p align="center">
+  <img src="public/icon.svg" alt="Awd Disposable Mail Logo" width="120" />
+</p>
 
-An open-source, privacy-first, serverless private email alias & disposable email service powered by **Cloudflare Workers**, **Cloudflare D1**, **Cloudflare R2**, **Hono**, and **React**.
+<h1 align="center">Awd Disposable Mail</h1>
+
+<p align="center">
+  <b>An open-source, privacy-first, serverless private email alias & disposable email service powered by Cloudflare Workers, D1, R2, Hono, and React.</b>
+</p>
 
 ---
 

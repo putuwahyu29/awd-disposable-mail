@@ -1,6 +1,12 @@
-# Cloudflare Disposable Mail & Sistem Email Alias Pribadi
+<p align="center">
+  <img src="public/icon.svg" alt="Awd Disposable Mail Logo" width="120" />
+</p>
 
-Layanan manajemen email alias pribadi dan email sementara (*disposable email*) open-source, aman, dan tanpa server (*serverless*) berbasis **Cloudflare Workers**, **Cloudflare D1**, **Cloudflare R2**, **Hono**, dan **React**.
+<h1 align="center">Awd Disposable Mail</h1>
+
+<p align="center">
+  <b>Layanan manajemen email alias pribadi dan email sementara (disposable email) open-source, aman, dan serverless berbasis Cloudflare Workers, D1, R2, Hono, dan React.</b>
+</p>
 
 ---
 
