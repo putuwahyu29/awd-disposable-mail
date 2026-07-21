@@ -1,0 +1,38 @@
+name = "disposable-mail"
+main = "src/index.ts"
+compatibility_date = "2024-10-18"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[assets]
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/health"]
+
+[vars]
+DOMAIN = "YOUR_CUSTOM_DOMAIN.com"
+MAX_ALIASES = "100"
+MAX_DISPOSABLE = "50"
+DEFAULT_DISPOSABLE_DURATION = "1440"
+ENCRYPTION_KEY = ""
+VAPID_PUBLIC_KEY = ""
+VAPID_SUBJECT = "mailto:admin@YOUR_CUSTOM_DOMAIN.com"
+TURNSTILE_SECRET_KEY = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "disposable-mail"
+database_id = "YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "disposable-mail-storage"
+
+[triggers]
+crons = ["0 * * * *"]
+
+[[routes]]
+pattern = "YOUR_CUSTOM_DOMAIN.com"
+custom_domain = true
+
+[[send_email]]
+name = "SEND_EMAIL"

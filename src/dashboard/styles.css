@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+@source "./app.tsx";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+    --shadow-soft: 0 18px 60px rgba(15, 23, 42, 0.1);
+    --shadow-lift: 0 10px 30px rgba(15, 23, 42, 0.08);
+    --color-surface: #f6f8fb;
+    --color-surface-dark: #0b1326;
+    --color-card: #ffffff;
+    --color-card-dark: #131b2e;
+    --color-border: #e2e8f0;
+    --color-border-dark: #2d3449;
+    --color-primary-accent: #38bdf8;
+    --color-text-primary: #0f172a;
+    --color-text-primary-dark: #dae2fd;
+    --color-text-secondary: #64748b;
+    --color-text-secondary-dark: #bdc8d1;
+}
+
+html {
+    background: var(--color-surface);
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+}
+
+html.dark {
+    background: var(--color-surface-dark);
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+}
+
+* {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Responsive Typography */
+@media (min-width: 1024px) {
+    h1 {
+        @apply text-3xl;
+    }
+    h2 {
+        @apply text-2xl;
+    }
+    h3 {
+        @apply text-xl;
+    }
+}
+
+/* Animations */
+.fade-in {
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Safe Area Padding */
+.safe-bottom {
+    padding-bottom: max(6rem, calc(env(safe-area-inset-bottom) + 5rem));
+}
+
+/* Email Body Styling */
+.email-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+}
+
+.email-body table {
+    max-width: 100%;
+    overflow-x: auto;
+    display: block;
+}
+
+.email-body a {
+    color: #2563eb;
+    text-decoration: underline;
+    word-break: break-word;
+}
+
+.dark .email-body a {
+    color: #8ed5ff;
+}
+
+/* Smooth scrolling for the main content */
+main {
+    scroll-behavior: smooth;
+}
+
+/* Better select styling */
+select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    padding-right: 2.5rem;
+}
+
+/* Desktop-specific improvements */
+@media (min-width: 1024px) {
+    /* Sidebar scrollbar styling */
+    aside::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    aside::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    aside::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 3px;
+    }
+
+    aside::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+
+    .dark aside::-webkit-scrollbar-thumb {
+        background: #475569;
+    }
+
+    .dark aside::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
+    }
+
+    /* Main content scrollbar */
+    main::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    main::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    main::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+    }
+
+    main::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+
+    .dark main::-webkit-scrollbar-thumb {
+        background: #475569;
+    }
+
+    .dark main::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
+    }
+
+    /* Improved button hover states */
+    button:not(:disabled) {
+        @apply transition-all duration-200;
+    }
+
+    /* Card hover effects */
+    .hover\:shadow-md:hover {
+        @apply shadow-md;
+    }
+
+    /* Focus ring improvements */
+    input:focus,
+    textarea:focus,
+    select:focus {
+        @apply ring-2 ring-blue-500/10 dark:ring-[#38bdf8]/10;
+    }
+}
+
+/* Mobile-specific improvements */
+@media (max-width: 1023px) {
+    /* Prevent zoom on input focus */
+    input,
+    textarea,
+    select {
+        font-size: 16px;
+    }
+
+    /* Better touch targets */
+    button,
+    a {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* Print styles */
+@media print {
+    aside,
+    nav,
+    .no-print {
+        display: none;
+    }
+}

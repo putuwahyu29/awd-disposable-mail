@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0b1326"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>MailArchitect</title>
+<link rel="manifest" href="/manifest.json"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config={darkMode:"class",theme:{extend:{colors:{background:"#0b1326","surface-container":"#171f33","surface-container-low":"#131b2e","surface-container-high":"#222a3d","surface-variant":"#2d3449","surface-bright":"#31394d",primary:"#8ed5ff","primary-container":"#38bdf8","primary-fixed":"#c4e7ff",secondary:"#b9c8de","secondary-container":"#39485a","on-surface":"#dae2fd","on-surface-variant":"#bdc8d1","on-primary":"#00354a","on-primary-container":"#004965",outline:"#87929a","outline-variant":"#3e484f",tertiary:"#ffc176","tertiary-container":"#f1a02b",error:"#ffb4ab","error-container":"#93000a","on-error-container":"#ffdad6"},fontFamily:{sans:["Inter","sans-serif"]},fontSize:{"body-sm":["13px",{lineHeight:"18px",fontWeight:"400"}],"body-md":["14px",{lineHeight:"20px",fontWeight:"400"}],"body-lg":["16px",{lineHeight:"24px",fontWeight:"400"}],"label-sm":["11px",{lineHeight:"16px",fontWeight:"600"}],"label-md":["12px",{lineHeight:"16px",letterSpacing:"0.02em",fontWeight:"500"}],"label-lg":["14px",{lineHeight:"20px",letterSpacing:"0.01em",fontWeight:"600"}],"headline-sm":["20px",{lineHeight:"28px",fontWeight:"600"}],"headline-md":["24px",{lineHeight:"32px",fontWeight:"600"}],"headline-lg":["30px",{lineHeight:"36px",letterSpacing:"-0.02em",fontWeight:"700"}]}}}}
+</script>
+<style>
+body{font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
+.material-symbols-outlined{font-family:'Material Symbols Outlined';font-size:24px;line-height:1;display:inline-block;direction:ltr;-webkit-font-smoothing:antialiased}
+.fade-in{animation:fadeIn .2s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.pb-safe{padding-bottom:env(safe-area-inset-bottom)}
+</style>
+</head>
+<body class="bg-background text-on-surface min-h-screen font-sans antialiased">
+<div id="root"></div>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const{useState,useEffect}=React;
+const API='/api/v1';
+let token=localStorage.getItem('token');
+const api=async(path,opts={})=>{const h={'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})};const r=await fetch(API+path,{...opts,headers:{...h,...opts.headers}});if(r.status===401){token=null;localStorage.removeItem('token');location.hash='#/';location.reload()}return r.json()};
+
+
+function App(){
+  const[page,setPage]=useState(location.hash||'#/');
+  useEffect(()=>{const fn=()=>setPage(location.hash||'#/');window.addEventListener('hashchange',fn);return()=>window.removeEventListener('hashchange',fn)},[]);
+  if(!token&&page!=='#/setup')return <Login/>;
+  if(page==='#/setup')return <Setup/>;
+  if(page.startsWith('#/inbox/'))return <Inbox aliasId={page.split('/')[2]}/>;
+  if(page.startsWith('#/email/')){const p=page.split('/');return <EmailViewer aliasId={p[2]} emailId={p[3]}/>}
+  if(page.startsWith('#/compose/'))return <Compose aliasId={page.split('/')[2]}/>;
+  if(page==='#/settings')return <Settings/>;
+  if(page==='#/temp')return <TempMail/>;
+  return <Dashboard/>;
+}
+
+function Login(){
+  const[email,setEmail]=useState('');
+  const[pw,setPw]=useState('');
+  const[err,setErr]=useState('');
+  const[loading,setLoading]=useState(false);
+  const submit=async e=>{e.preventDefault();setLoading(true);setErr('');
+    const r=await api('/auth/login',{method:'POST',body:JSON.stringify({email,password:pw})});
+    if(r.status==='success'){token=r.data.accessToken;localStorage.setItem('token',token);location.reload()}
+    else{setErr(r.error?.message||'Login failed');setLoading(false)}};
+  return(
+    <div className="min-h-screen flex flex-col justify-center px-4 py-8 max-w-md mx-auto relative">
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-primary/10 rounded-full blur-[100px] pointer-events-none"/>
+      <div className="flex flex-col items-center mb-8">
+        <div className="w-16 h-16 bg-surface-container-high rounded-xl flex items-center justify-center border border-outline-variant/30 mb-2 shadow-lg">
+          <span className="material-symbols-outlined text-[32px] text-primary" style={{fontVariationSettings:"'FILL' 1"}}>mail</span>
+        </div>
+        <h1 className="text-headline-lg text-primary-fixed font-bold mt-1">MailArchitect</h1>
+        <p className="text-body-md text-on-surface-variant mt-1 text-center">Sign in to access your professional inbox.</p>
+      </div>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <label className="text-label-md text-secondary ml-1">Email Address</label>
+          <div className="relative group">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant group-focus-within:text-primary transition-colors text-[20px]">person</span>
+            <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface rounded-lg pl-10 pr-3 py-3 text-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all placeholder:text-outline/50" required/>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-label-md text-secondary ml-1">Password</label>
+          <div className="relative group">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant group-focus-within:text-primary transition-colors text-[20px]">lock</span>
+            <input type="password" value={pw} onChange={e=>setPw(e.target.value)} placeholder="••••••••" className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface rounded-lg pl-10 pr-3 py-3 text-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all placeholder:text-outline/50" required/>
+          </div>
+        </div>
+        <button type="submit" disabled={loading} className="mt-2 w-full bg-primary-container text-on-primary-container hover:bg-primary-fixed transition-colors rounded-lg h-12 text-label-lg flex items-center justify-center gap-1 active:scale-[0.98] duration-200 disabled:opacity-50">
+          {loading?'Signing in...':'Sign In'}<span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+        </button>
+        {err&&<p className="text-error text-body-sm text-center">{err}</p>}
+      </form>
+      <div className="mt-8 text-center">
+        <span className="text-body-md text-on-surface-variant">Don't have an account? </span>
+        <a href="#/setup" className="text-label-md text-primary hover:text-primary-fixed transition-colors">Sign Up</a>
+      </div>
+    </div>
+  );
+}
+
+function Setup(){
+  const[email,setEmail]=useState('');
+  const[pw,setPw]=useState('');
+  const[msg,setMsg]=useState('');
+  const[loading,setLoading]=useState(false);
+  const submit=async e=>{e.preventDefault();setLoading(true);setMsg('');
+    const r=await api('/auth/setup',{method:'POST',body:JSON.stringify({email,password:pw})});
+    if(r.status==='success'){token=r.data.accessToken;localStorage.setItem('token',token);location.reload()}
+    else{setMsg(r.error?.message||'Setup failed');setLoading(false)}};
+  return(
+    <div className="min-h-screen flex flex-col justify-center px-4 py-8 max-w-md mx-auto">
+      <div className="flex flex-col items-center mb-8">
+        <div className="w-16 h-16 bg-surface-container-high rounded-xl flex items-center justify-center border border-outline-variant/30 mb-2">
+          <span className="material-symbols-outlined text-[32px] text-tertiary" style={{fontVariationSettings:"'FILL' 1"}}>rocket_launch</span>
+        </div>
+        <h1 className="text-headline-lg text-primary-fixed font-bold mt-1">Get Started</h1>
+        <p className="text-body-md text-on-surface-variant mt-1 text-center">Create your admin account</p>
+      </div>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <div className="relative group">
+          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">person</span>
+          <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email" className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface rounded-lg pl-10 pr-3 py-3 text-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none" required/>
+        </div>
+        <div className="relative group">
+          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">lock</span>
+          <input type="password" value={pw} onChange={e=>setPw(e.target.value)} placeholder="Password (8+ upper, lower, digit, special)" className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface rounded-lg pl-10 pr-3 py-3 text-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none" required/>
+        </div>
+        <button type="submit" disabled={loading} className="mt-2 w-full bg-tertiary-container text-on-primary-container rounded-lg h-12 text-label-lg flex items-center justify-center active:scale-[0.98] disabled:opacity-50">{loading?'Creating...':'Create Account'}</button>
+        {msg&&<p className="text-error text-body-sm text-center">{msg}</p>}
+      </form>
+    </div>
+  );
+}
+
+
+function NavBar({active}){
+  return(
+    <nav className="fixed bottom-0 w-full z-50 pb-safe bg-background/90 backdrop-blur-xl border-t border-outline-variant/20 flex justify-around items-center h-16">
+      <a href="#/" className={`flex flex-col items-center justify-center w-20 pt-1 ${active==='alias'?'text-primary border-t-[3px] border-primary':'text-on-surface-variant'}`}>
+        <span className="material-symbols-outlined text-[22px]" style={{fontVariationSettings:active==='alias'?"'FILL' 1":""}}>alternate_email</span>
+        <span className="text-label-md mt-0.5">Alias</span>
+      </a>
+      <a href="#/temp" className={`flex flex-col items-center justify-center w-20 pt-1 ${active==='temp'?'text-primary border-t-[3px] border-primary':'text-on-surface-variant'}`}>
+        <span className="material-symbols-outlined text-[22px]">timer</span>
+        <span className="text-label-md mt-0.5">Temp</span>
+      </a>
+      <a href="#/settings" className={`flex flex-col items-center justify-center w-20 pt-1 ${active==='settings'?'text-primary border-t-[3px] border-primary':'text-on-surface-variant'}`}>
+        <span className="material-symbols-outlined text-[22px]">settings</span>
+        <span className="text-label-md mt-0.5">Settings</span>
+      </a>
+    </nav>
+  );
+}
+
+function Header(){
+  return(
+    <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-xl border-b border-outline-variant/20 flex items-center justify-between px-4 h-14">
+      <div className="flex items-center gap-2">
+        <span className="material-symbols-outlined text-primary" style={{fontVariationSettings:"'FILL' 1"}}>mail</span>
+        <h1 className="text-headline-sm font-bold text-primary">MailArchitect</h1>
+      </div>
+      <div className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center">
+        <span className="material-symbols-outlined text-on-surface-variant text-[20px]">person</span>
+      </div>
+    </header>
+  );
+}
+
+function Dashboard(){
+  const[aliases,setAliases]=useState([]);
+  const[stats,setStats]=useState({total:0,emails:0});
+  const load=async()=>{const r=await api('/aliases');if(r.status==='success'){setAliases(r.data);setStats({total:r.data.length,emails:r.data.reduce((s,a)=>s+a.emailCount,0)})}};
+  useEffect(()=>{load()},[]);
+  const createAlias=async(type)=>{await api('/aliases',{method:'POST',body:JSON.stringify({type})});load()};
+  return(
+    <div className="min-h-screen pb-20 fade-in">
+      <Header/>
+      <main className="px-4 py-5 max-w-lg mx-auto">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 gap-3 mb-6">
+          <div className="bg-surface-container-low border border-surface-variant rounded-xl p-4">
+            <div className="flex items-center justify-between"><span className="text-body-md text-on-surface-variant">Active Email Addresses</span><span className="material-symbols-outlined text-secondary text-[20px]">alternate_email</span></div>
+            <div className="flex items-end gap-2 mt-1"><span className="text-headline-lg text-primary font-bold">{stats.total}</span><span className="text-label-md text-outline mb-1">aliases</span></div>
+          </div>
+          <div className="bg-surface-container-low border border-surface-variant rounded-xl p-4">
+            <div className="flex items-center justify-between"><span className="text-body-md text-on-surface-variant">Total Messages Received</span><span className="material-symbols-outlined text-secondary text-[20px]">inbox</span></div>
+            <div className="flex items-end gap-2 mt-1"><span className="text-headline-lg text-primary font-bold">{stats.emails}</span><span className="text-label-md text-outline mb-1">total</span></div>
+          </div>
+        </div>
+        {/* Alias List */}
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-label-lg text-primary">Active Aliases</h2>
+          <span className="text-label-md text-secondary">{aliases.length} total</span>
+        </div>
+        <div className="flex flex-col gap-3 mb-4">
+          {aliases.length===0?(
+            <div className="text-center py-12 text-on-surface-variant text-body-md">No aliases yet. Create one!</div>
+          ):aliases.map(a=>(
+            <a href={'#/inbox/'+a.id} key={a.id} className="bg-surface-container-low border border-surface-variant rounded-xl p-4 hover:border-primary/30 transition-all active:scale-[0.99]">
+              <div className="flex items-center gap-2 mb-2">
+                <span className={`w-2 h-2 rounded-full ${a.status==='active'?'bg-primary':'bg-outline'}`}/>
+                <span className="text-label-lg text-primary">{a.prefix}</span>
+                {a.status!=='active'&&<span className="text-label-sm text-outline">({a.status})</span>}
+              </div>
+              <div className="bg-surface-variant/50 rounded-lg px-3 py-2 mb-3">
+                <span className="text-body-md text-on-surface">{a.prefix}@{a.domain}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-body-sm text-on-surface-variant">{a.type==='disposable'?'Temporary':'Forwarded'}</span>
+                <span className="text-label-md text-primary bg-primary/10 px-2 py-0.5 rounded-full">{a.emailCount} msgs</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </main>
+      {/* FAB */}
+      <button onClick={()=>createAlias('permanent')} className="fixed bottom-20 right-4 w-14 h-14 bg-primary text-on-primary rounded-full flex items-center justify-center shadow-lg active:scale-95 transition-all z-50">
+        <span className="material-symbols-outlined text-2xl">add</span>
+      </button>
+      <NavBar active="alias"/>
+    </div>
+  );
+}
+
+
+function TempMail(){
+  const[aliases,setAliases]=useState([]);
+  const[emails,setEmails]=useState([]);
+  const[active,setActive]=useState(null);
+  const load=async()=>{const r=await api('/aliases?type=disposable');if(r.status==='success')setAliases(r.data)};
+  useEffect(()=>{load()},[]);
+  const create=async()=>{const r=await api('/aliases',{method:'POST',body:JSON.stringify({type:'disposable'})});if(r.status==='success'){setActive(r.data);load()}};
+  useEffect(()=>{if(active)api('/aliases/'+active.id+'/messages').then(r=>{if(r.status==='success')setEmails(r.data)})},[active]);
+  const copy=()=>{if(active)navigator.clipboard.writeText(active.prefix+'@'+active.domain)};
+  return(
+    <div className="min-h-screen pb-20 fade-in">
+      <Header/>
+      <main className="px-4 py-5 max-w-lg mx-auto">
+        {active?(
+          <>
+            <div className="bg-surface-container-low border border-surface-variant rounded-xl p-4 mb-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2"><span className="material-symbols-outlined text-primary text-[20px]">verified_user</span><span className="text-label-lg text-on-surface">Active Session</span></div>
+                {active.expiresAt&&<span className="text-label-md text-primary bg-primary/10 px-2 py-0.5 rounded-full flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">schedule</span>{Math.max(0,Math.round((new Date(active.expiresAt)-Date.now())/60000))}m</span>}
+              </div>
+              <div className="bg-surface-variant/50 rounded-lg px-3 py-3 flex items-center justify-between">
+                <div><p className="text-label-sm text-on-surface-variant uppercase">Your Temporary Address</p><p className="text-body-lg text-on-surface font-medium mt-1">{active.prefix}@{active.domain}</p></div>
+                <button onClick={copy} className="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center"><span className="material-symbols-outlined text-on-surface-variant text-[20px]">content_copy</span></button>
+              </div>
+            </div>
+            <button onClick={create} className="w-full bg-surface-container-high border border-outline-variant/30 text-on-surface rounded-lg h-11 text-label-lg flex items-center justify-center gap-2 mb-5 active:scale-[0.98]">
+              <span className="material-symbols-outlined text-[18px]">refresh</span>Regenerate New
+            </button>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2"><span className="material-symbols-outlined text-on-surface-variant text-[20px]">inbox</span><span className="text-label-lg text-on-surface">Temporary Inbox</span></div>
+              <button onClick={()=>api('/aliases/'+active.id+'/messages').then(r=>{if(r.status==='success')setEmails(r.data)})}><span className="material-symbols-outlined text-primary text-[20px]">autorenew</span></button>
+            </div>
+            <div className="bg-surface-container-low border border-surface-variant rounded-xl divide-y divide-outline-variant/20">
+              {emails.length===0?<div className="p-6 text-center text-on-surface-variant text-body-md">Waiting for emails...</div>:
+              emails.map(e=>(
+                <div key={e.id} onClick={()=>location.hash='#/email/'+active.id+'/'+e.id} className="p-3 cursor-pointer hover:bg-surface-variant/30 transition-colors">
+                  <div className="flex justify-between items-baseline"><span className="text-label-lg text-on-surface truncate">{e.from}</span><span className="text-label-sm text-outline ml-2 shrink-0">{new Date(e.receivedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>
+                  <p className="text-body-md text-primary truncate mt-0.5">{e.subject||'(no subject)'}</p>
+                </div>
+              ))}
+            </div>
+          </>
+        ):(
+          <div className="text-center py-16">
+            <span className="material-symbols-outlined text-[48px] text-on-surface-variant mb-3">timer</span>
+            <p className="text-body-lg text-on-surface-variant mb-4">No active temporary session</p>
+            <button onClick={create} className="bg-primary-container text-on-primary-container rounded-lg h-11 px-6 text-label-lg active:scale-[0.98]">Generate Temporary Email</button>
+          </div>
+        )}
+      </main>
+      <NavBar active="temp"/>
+    </div>
+  );
+}
+
+function Inbox({aliasId}){
+  const[emails,setEmails]=useState([]);
+  const[alias,setAlias]=useState(null);
+  const[pg,setPg]=useState(1);
+  useEffect(()=>{api('/aliases/'+aliasId+'/messages?page='+pg).then(r=>{if(r.status==='success')setEmails(r.data)});api('/aliases/'+aliasId).then(r=>{if(r.status==='success')setAlias(r.data)})},[aliasId,pg]);
+  return(
+    <div className="min-h-screen fade-in">
+      <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-xl border-b border-outline-variant/20 px-4 py-3">
+        <div className="flex items-center gap-3">
+          <a href="#/" className="material-symbols-outlined text-on-surface-variant">arrow_back</a>
+          <div className="min-w-0"><p className="text-label-sm text-on-surface-variant uppercase">Alias Inbox</p><p className="text-label-lg text-on-surface truncate">{alias?alias.prefix+'@'+alias.domain:'...'}</p></div>
+        </div>
+      </header>
+      <main className="px-4 py-4 max-w-lg mx-auto">
+        {emails.length===0?(
+          <div className="text-center py-16 text-on-surface-variant"><span className="material-symbols-outlined text-[48px] mb-2">inbox</span><p className="text-body-md">No messages</p></div>
+        ):(
+          <div className="flex flex-col gap-0">
+            <p className="text-label-sm text-on-surface-variant uppercase mb-3">Today</p>
+            {emails.map(e=>(
+              <div key={e.id} onClick={()=>location.hash='#/email/'+aliasId+'/'+e.id} className="flex items-start gap-3 py-3 border-l-[3px] border-primary/60 pl-3 cursor-pointer hover:bg-surface-container-low/50 rounded-r-lg transition-colors mb-1">
+                <div className="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center text-label-lg text-on-surface-variant shrink-0">{(e.from||'?')[0].toUpperCase()}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex justify-between items-baseline"><span className="text-label-lg text-on-surface truncate">{e.from}</span><span className="text-label-sm text-outline ml-2 shrink-0">{new Date(e.receivedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>
+                  <p className="text-body-md text-on-surface font-medium truncate">{e.subject||'(no subject)'}</p>
+                  <p className="text-body-sm text-on-surface-variant truncate mt-0.5">Preview text...</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center justify-center gap-4 mt-6">
+          <button onClick={()=>setPg(Math.max(1,pg-1))} disabled={pg<=1} className="px-4 py-2 bg-surface-container-high rounded-lg text-label-md text-on-surface disabled:opacity-30 active:scale-95">←</button>
+          <span className="text-label-sm text-outline">Page {pg}</span>
+          <button onClick={()=>setPg(pg+1)} className="px-4 py-2 bg-surface-container-high rounded-lg text-label-md text-on-surface active:scale-95">→</button>
+        </div>
+      </main>
+      {/* Compose FAB */}
+      <a href={'#/compose/'+aliasId} className="fixed bottom-6 right-4 w-14 h-14 bg-primary-container text-on-primary-container rounded-2xl flex items-center justify-center shadow-lg active:scale-95 transition-all">
+        <span className="material-symbols-outlined">edit</span>
+      </a>
+    </div>
+  );
+}
+
+function EmailViewer({aliasId,emailId}){
+  const[data,setData]=useState(null);
+  useEffect(()=>{api('/aliases/'+aliasId+'/messages/'+emailId).then(r=>{if(r.status==='success')setData(r.data)})},[emailId]);
+  if(!data)return <div className="min-h-screen flex items-center justify-center text-on-surface-variant text-body-md">Loading...</div>;
+  const{metadata,body}=data;
+  return(
+    <div className="min-h-screen fade-in">
+      <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-xl border-b border-outline-variant/20 px-4 py-3 flex items-center gap-3">
+        <a href={'#/inbox/'+aliasId} className="material-symbols-outlined text-on-surface-variant">arrow_back</a>
+        <span className="text-label-lg text-on-surface truncate">{metadata.subject||'(no subject)'}</span>
+      </header>
+      <main className="px-4 py-5 max-w-lg mx-auto space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-label-lg text-on-surface shrink-0">{(metadata.from||'?')[0].toUpperCase()}</div>
+          <div className="min-w-0"><p className="text-label-lg text-on-surface">{metadata.from}</p><p className="text-label-sm text-outline">{new Date(metadata.receivedAt).toLocaleString()}</p></div>
+        </div>
+        <div className="bg-surface-container-low border border-surface-variant rounded-xl p-4">
+          {body.html?<div className="text-body-md text-on-surface leading-relaxed" dangerouslySetInnerHTML={{__html:body.html}}/>:<pre className="whitespace-pre-wrap text-body-md text-on-surface font-sans leading-relaxed">{body.text}</pre>}
+        </div>
+        {metadata.hasAttachments&&<div className="bg-surface-container-low border border-surface-variant rounded-lg p-3 flex items-center gap-2"><span className="material-symbols-outlined text-on-surface-variant text-[20px]">attach_file</span><span className="text-body-md text-on-surface-variant">{metadata.attachmentCount} attachment(s)</span></div>}
+      </main>
+    </div>
+  );
+}
+
+
+function Compose({aliasId}){
+  const[to,setTo]=useState('');
+  const[subject,setSubject]=useState('');
+  const[body,setBody]=useState('');
+  const[msg,setMsg]=useState('');
+  const send=async e=>{e.preventDefault();
+    const r=await api('/aliases/'+aliasId+'/messages/send',{method:'POST',body:JSON.stringify({to:to.split(',').map(s=>s.trim()),subject,text:body})});
+    if(r.status==='success'){setMsg('✓ Sent!');setTimeout(()=>{location.hash='#/inbox/'+aliasId},2000)}else setMsg(r.error?.message||'Failed')};
+  return(
+    <div className="min-h-screen fade-in">
+      <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-xl border-b border-outline-variant/20 px-4 py-3 flex items-center gap-3">
+        <a href={'#/inbox/'+aliasId} className="material-symbols-outlined text-on-surface-variant">close</a>
+        <span className="text-label-lg text-on-surface">New Message</span>
+      </header>
+      <main className="px-4 py-5 max-w-lg mx-auto">
+        <form onSubmit={send} className="flex flex-col gap-3">
+          <input value={to} onChange={e=>setTo(e.target.value)} placeholder="To (comma separated)" className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface rounded-lg px-3 py-3 text-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none" required/>
+          <input value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Subject" className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface rounded-lg px-3 py-3 text-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none"/>
+          <textarea value={body} onChange={e=>setBody(e.target.value)} placeholder="Write your message..." className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface rounded-lg px-3 py-3 text-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none min-h-[200px] resize-y" required/>
+          <button type="submit" className="w-full bg-primary-container text-on-primary-container rounded-lg h-12 text-label-lg flex items-center justify-center gap-2 active:scale-[0.98]">
+            <span className="material-symbols-outlined text-[18px]">send</span>Send
+          </button>
+          {msg&&<p className="text-primary text-body-sm text-center">{msg}</p>}
+        </form>
+      </main>
+    </div>
+  );
+}
+
+function Settings(){
+  const[webhooks,setWebhooks]=useState([]);
+  const[url,setUrl]=useState('');
+  const[dark,setDark]=useState(true);
+  const load=async()=>{const r=await api('/webhooks');if(r.status==='success')setWebhooks(r.data)};
+  useEffect(()=>{load()},[]);
+  const addWh=async e=>{e.preventDefault();await api('/webhooks',{method:'POST',body:JSON.stringify({url})});setUrl('');load()};
+  const delWh=async id=>{await api('/webhooks/'+id,{method:'DELETE'});load()};
+  const logout=()=>{localStorage.clear();location.reload()};
+  const toggleDark=()=>{setDark(!dark);document.documentElement.classList.toggle('dark')};
+  return(
+    <div className="min-h-screen pb-20 fade-in">
+      <Header/>
+      <main className="px-4 py-5 max-w-lg mx-auto">
+        <h2 className="text-headline-sm text-primary mb-1">Settings</h2>
+        <p className="text-body-md text-on-surface-variant mb-5">Manage your account preferences.</p>
+
+        {/* Account Section */}
+        <div className="mb-5">
+          <p className="text-label-sm text-on-surface-variant uppercase px-4 py-2 bg-surface-variant/30 rounded-t-xl border border-b-0 border-outline-variant/20">Account</p>
+          <div className="bg-surface-container-low border border-outline-variant/20 rounded-b-xl divide-y divide-outline-variant/20">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <span className="material-symbols-outlined text-on-surface-variant text-[20px]">shield</span>
+              <div className="flex-1"><p className="text-body-md text-on-surface">Security & Password</p><p className="text-body-sm text-on-surface-variant">Manage login sessions.</p></div>
+              <span className="material-symbols-outlined text-outline text-[18px]">chevron_right</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Preferences */}
+        <div className="mb-5">
+          <p className="text-label-sm text-on-surface-variant uppercase px-4 py-2 bg-surface-variant/30 rounded-t-xl border border-b-0 border-outline-variant/20">Preferences</p>
+          <div className="bg-surface-container-low border border-outline-variant/20 rounded-b-xl divide-y divide-outline-variant/20">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <span className="material-symbols-outlined text-on-surface-variant text-[20px]">dark_mode</span>
+              <div className="flex-1"><p className="text-body-md text-on-surface">Dark Mode</p><p className="text-body-sm text-on-surface-variant">Toggle dark theme.</p></div>
+              <button onClick={toggleDark} className={`w-11 h-6 rounded-full transition-colors ${dark?'bg-primary':'bg-outline-variant'} relative`}>
+                <div className={`w-5 h-5 rounded-full bg-white shadow absolute top-0.5 transition-transform ${dark?'translate-x-[22px]':'translate-x-0.5'}`}/>
+              </button>
+            </div>
+            <div className="flex items-center gap-3 px-4 py-3">
+              <span className="material-symbols-outlined text-on-surface-variant text-[20px]">notifications</span>
+              <div className="flex-1"><p className="text-body-md text-on-surface">Webhooks</p><p className="text-body-sm text-on-surface-variant">{webhooks.length} configured</p></div>
+            </div>
+          </div>
+        </div>
+
+        {/* Webhooks */}
+        {webhooks.length>0&&<div className="mb-5 space-y-2">
+          {webhooks.map(w=>(
+            <div key={w.id} className="flex items-center justify-between bg-surface-container-low border border-outline-variant/20 rounded-lg px-3 py-2">
+              <span className="text-body-sm text-on-surface-variant truncate">{w.url}</span>
+              <button onClick={()=>delWh(w.id)} className="material-symbols-outlined text-error text-[18px] ml-2">delete</button>
+            </div>
+          ))}
+        </div>}
+        <form onSubmit={addWh} className="flex gap-2 mb-5">
+          <input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://webhook-url..." className="flex-1 bg-surface-container-low border border-outline-variant/50 text-on-surface rounded-lg px-3 py-2 text-body-md focus:border-primary outline-none"/>
+          <button type="submit" className="bg-primary-container text-on-primary-container rounded-lg px-4 text-label-lg">Add</button>
+        </form>
+
+        {/* Sign Out */}
+        <button onClick={logout} className="w-full border border-tertiary/50 text-tertiary rounded-lg h-11 text-label-lg flex items-center justify-center gap-2 active:scale-[0.98]">
+          <span className="material-symbols-outlined text-[18px]">logout</span>Sign Out
+        </button>
+      </main>
+      <NavBar active="settings"/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.wrangler/
+desain-app/
+*.log
+.env
+.dev.vars
